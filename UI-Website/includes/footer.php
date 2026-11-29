@@ -1,8 +1,3 @@
-<footer>
- <b>
-  SAPA Campus
- </b>
- <span>
-  Website simulasi proyek akhir PPWeb · © 2026
- </span>
-</footer>
+</main>
+<footer class="foot">&copy; <?= date('Y') ?> SAPA Campus - Sistem Aspirasi dan Pengaduan Kampus</footer>
+</body></html>
