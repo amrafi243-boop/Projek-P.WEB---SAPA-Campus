@@ -1,0 +1,23 @@
+<?php require_once __DIR__ . '/../includes/koneksi.php'; require_login('mahasiswa'); $err = '';
+$kat = $pdo->query('SELECT * FROM kategori ORDER BY nama_kategori')->fetchAll();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $judul = trim($_POST['judul']); $isi = trim($_POST['isi']); $idk = (int)$_POST['kategori'];
+    if ($judul === '' || $isi === '' || !$idk) $err = 'Semua kolom wajib diisi.';
+    else {
+        $tiket = 'SAPA-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
+        $pdo->prepare('INSERT INTO pengaduan (id_user,id_kategori,nomor_tiket,judul,isi_pengaduan) VALUES (?,?,?,?,?)')
+            ->execute([user()['id'], $idk, $tiket, $judul, $isi]);
+        flash("Pengaduan terkirim. Nomor tiket Anda: $tiket"); header('Location: dashboard.php'); exit;
+    }
+}
+$title = 'Buat Pengaduan'; require __DIR__ . '/../includes/header.php'; ?>
+<div class="card"><h2>Buat Pengaduan / Aspirasi</h2>
+<?php if ($err): ?><div class="alert err"><?= e($err) ?></div><?php endif; ?>
+<form method="post"><?= csrf_field() ?>
+<label>Kategori</label><select name="kategori" required><option value="">-- Pilih --</option>
+<?php foreach ($kat as $k): ?><option value="<?= $k['id_kategori'] ?>"><?= e($k['nama_kategori']) ?></option><?php endforeach; ?></select>
+<label>Judul</label><input name="judul" maxlength="150" required value="<?= e($_POST['judul'] ?? '') ?>">
+<label>Isi pengaduan</label><textarea name="isi" required><?= e($_POST['isi'] ?? '') ?></textarea>
+<button class="btn">Kirim</button></form></div>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
