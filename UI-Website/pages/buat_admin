@@ -1,0 +1,9 @@
+<?php
+// JALANKAN SEKALI: http://localhost/.../pages/buat_admin.php  lalu HAPUS file ini.
+require_once __DIR__ . '/../includes/koneksi.php';
+$email = 'admin@sapa.ac.id';
+$c = $pdo->prepare('SELECT 1 FROM users WHERE email=?'); $c->execute([$email]);
+if ($c->fetch()) exit('Admin sudah ada. Hapus file ini.');
+$pdo->prepare("INSERT INTO users (nama,email,password,role) VALUES ('Administrator',?,?,'admin')")
+    ->execute([$email, password_hash('admin123', PASSWORD_DEFAULT)]);
+echo 'Admin dibuat: admin@sapa.ac.id / admin123. SEGERA hapus file ini dan ganti password.';
