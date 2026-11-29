@@ -1,0 +1,28 @@
+<?php $title = 'Dashboard'; require __DIR__ . '/../includes/header.php'; require_login();
+$admin = $u['role'] === 'admin';
+$statuses = ['Menunggu','Diverifikasi','Diproses','Selesai','Ditolak'];
+$f = $_GET['status'] ?? '';
+$where = []; $par = [];
+if (!$admin) { $where[] = 'p.id_user=?'; $par[] = $u['id']; }
+$cnt = $pdo->prepare('SELECT status,COUNT(*) n FROM pengaduan p' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' GROUP BY status');
+$cnt->execute($par); $hit = array_column($cnt->fetchAll(), 'n', 'status');
+if (in_array($f, $statuses)) { $where[] = 'p.status=?'; $par[] = $f; }
+$q = $pdo->prepare('SELECT p.*,k.nama_kategori,us.nama FROM pengaduan p JOIN kategori k USING(id_kategori) JOIN users us ON us.id_user=p.id_user'
+    . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY p.tanggal_pengaduan DESC');
+$q->execute($par); $rows = $q->fetchAll(); ?>
+<h2><?= $admin ? 'Dashboard Admin' : 'Pengaduan Saya' ?></h2>
+<div class="stats">
+<?php foreach ($statuses as $st): ?><div class="stat"><b><?= $hit[$st] ?? 0 ?></b><?= $st ?></div><?php endforeach; ?>
+</div>
+<form method="get" class="card row"><div><label>Filter status</label>
+<select name="status"><option value="">Semua</option><?php foreach ($statuses as $st): ?><option <?= $f === $st ? 'selected' : '' ?>><?= $st ?></option><?php endforeach; ?></select></div>
+<button class="btn" style="flex:0">Terapkan</button></form>
+<div class="table-wrap"><table>
+<tr><th>Tiket</th><th>Judul</th><?php if ($admin): ?><th>Pelapor</th><?php endif; ?><th>Kategori</th><th>Status</th><th>Tanggal</th><th></th></tr>
+<?php foreach ($rows as $r): ?>
+<tr><td><?= e($r['nomor_tiket']) ?></td><td><?= e($r['judul']) ?></td><?php if ($admin): ?><td><?= e($r['nama']) ?></td><?php endif; ?>
+<td><?= e($r['nama_kategori']) ?></td><td><?= badge($r['status']) ?></td><td><?= e($r['tanggal_pengaduan']) ?></td>
+<td><a class="btn sm" href="detail.php?id=<?= $r['id_pengaduan'] ?>">Detail</a></td></tr>
+<?php endforeach; if (!$rows): ?><tr><td colspan="7">Belum ada pengaduan.</td></tr><?php endif; ?>
+</table></div>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
