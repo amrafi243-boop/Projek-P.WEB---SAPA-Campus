@@ -1,0 +1,37 @@
+<?php require_once __DIR__ . '/../includes/koneksi.php'; require_login(); $u = user();
+$id = (int)($_GET['id'] ?? 0);
+$s = $pdo->prepare('SELECT p.*,k.nama_kategori,us.nama FROM pengaduan p JOIN kategori k USING(id_kategori) JOIN users us ON us.id_user=p.id_user WHERE p.id_pengaduan=?');
+$s->execute([$id]); $p = $s->fetch();
+if (!$p || ($u['role'] !== 'admin' && $p['id_user'] != $u['id'])) { http_response_code(404); exit('Pengaduan tidak ditemukan.'); }
+$statuses = ['Menunggu','Diverifikasi','Diproses','Selesai','Ditolak'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    if (isset($_POST['status']) && $u['role'] === 'admin' && in_array($_POST['status'], $statuses)) {
+        $pdo->prepare('UPDATE pengaduan SET status=? WHERE id_pengaduan=?')->execute([$_POST['status'], $id]);
+        flash('Status diperbarui.');
+    } elseif (isset($_POST['tanggapan']) && trim($_POST['tanggapan']) !== '') {
+        $pdo->prepare('INSERT INTO tanggapan (id_pengaduan,id_user,isi_tanggapan) VALUES (?,?,?)')->execute([$id, $u['id'], trim($_POST['tanggapan'])]);
+        flash('Tanggapan terkirim.');
+    }
+    header("Location: detail.php?id=$id"); exit;
+}
+$t = $pdo->prepare('SELECT t.*,us.nama,us.role FROM tanggapan t JOIN users us ON us.id_user=t.id_user WHERE t.id_pengaduan=? ORDER BY t.tanggal_tanggapan');
+$t->execute([$id]); $tg = $t->fetchAll();
+$title = 'Detail Pengaduan'; require __DIR__ . '/../includes/header.php'; ?>
+<div class="card">
+<h2><?= e($p['judul']) ?></h2>
+<p><?= badge($p['status']) ?> &nbsp; Tiket: <b><?= e($p['nomor_tiket']) ?></b><br>
+Kategori: <?= e($p['nama_kategori']) ?> | Pelapor: <?= e($p['nama']) ?> | <?= e($p['tanggal_pengaduan']) ?></p>
+<p><?= nl2br(e($p['isi_pengaduan'])) ?></p>
+<?php if ($u['role'] === 'admin'): ?>
+<form method="post" class="row"><?= csrf_field() ?><div><label>Ubah status</label>
+<select name="status"><?php foreach ($statuses as $st): ?><option <?= $p['status'] === $st ? 'selected' : '' ?>><?= $st ?></option><?php endforeach; ?></select></div>
+<button class="btn" style="flex:0">Simpan</button></form><?php endif; ?>
+</div>
+<div class="card"><h3>Tanggapan</h3>
+<?php foreach ($tg as $r): ?><div class="resp"><b><?= e($r['nama']) ?></b> <small>(<?= e($r['role']) ?>, <?= e($r['tanggal_tanggapan']) ?>)</small><br><?= nl2br(e($r['isi_tanggapan'])) ?></div>
+<?php endforeach; if (!$tg): ?><p>Belum ada tanggapan.</p><?php endif; ?>
+<form method="post"><?= csrf_field() ?><label>Tulis tanggapan</label><textarea name="tanggapan" required></textarea><button class="btn">Kirim</button></form>
+</div>
+<a href="dashboard.php">&larr; Kembali</a>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
